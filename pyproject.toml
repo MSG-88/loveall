@@ -7,6 +7,7 @@ name = "loveall"
 version = "1.0.0"
 description = "LoveAll — Local-first, cross-browser, single-view personal portal uniting Social, Creators, Open Web & OTT Streaming."
 readme = "README.md"
+authors = [{name = "MSG-88"}]
 requires-python = ">=3.10"
 license = {text = "MIT"}
 dependencies = []
