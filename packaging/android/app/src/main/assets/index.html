@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>LoveAll Mobile</title>
+  <style>
+    :root { --bg:#080a10; --panel:#121624; --border:#252c44; --text:#eef2fb; --muted:#95a2bf; --rose:#f43f5e; --indigo:#8b7cff; --emerald:#10b981; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; overscroll-behavior:none; min-height:100%; }
+    header { position:sticky; top:0; z-index:20; background:rgba(8,10,16,0.95); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:1.05rem; }
+    .heart { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,var(--rose),var(--indigo)); display:grid; place-items:center; }
+    .spaces { display:flex; gap:6px; overflow-x:auto; padding:10px 14px 4px; }
+    .sp { white-space:nowrap; background:var(--panel); border:1px solid var(--border); color:var(--muted); border-radius:999px; padding:6px 12px; font-size:0.78rem; font-weight:600; }
+    .sp.active { border-color:var(--rose); color:#fff; background:rgba(244,63,94,0.16); }
+    main { padding:12px 14px 86px; display:flex; flex-direction:column; gap:12px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:13px; display:flex; flex-direction:column; gap:7px; }
+    .tag { display:inline-block; font-size:0.68rem; font-weight:800; text-transform:uppercase; padding:3px 8px; border-radius:999px; background:rgba(139,124,255,0.2); color:#ddd6fe; }
+    .tag.netflix { background:#e50914; color:#fff; }
+    .tag.prime_video { background:#00a8e1; color:#fff; }
+    .tag.jiohotstar { background:#1432a8; color:#fff; }
+    .title { font-weight:700; font-size:0.95rem; line-height:1.3; }
+    .meta { font-size:0.76rem; color:var(--muted); }
+    .row { display:flex; gap:7px; flex-wrap:wrap; margin-top:4px; }
+    button { background:#1a2033; border:1px solid var(--border); color:#fff; border-radius:10px; padding:8px 12px; font-size:0.8rem; font-weight:600; }
+    button.primary { background:linear-gradient(135deg,var(--rose),var(--indigo)); border:none; }
+    input,select { width:100%; background:#0c0f18; border:1px solid var(--border); color:#fff; border-radius:10px; padding:10px 12px; font-size:0.86rem; }
+    nav.bottom { position:fixed; bottom:0; left:0; right:0; background:#0d101b; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); padding:8px 4px env(safe-area-inset-bottom); z-index:30; }
+    nav.bottom button { background:transparent; border:none; color:var(--muted); font-size:0.72rem; display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px; }
+    nav.bottom button.active { color:var(--rose); }
+    .toast { position:fixed; bottom:74px; left:50%; transform:translateX(-50%); background:#161c30; border:1px solid var(--indigo); color:#fff; padding:8px 14px; border-radius:999px; font-size:0.78rem; display:none; z-index:50; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="heart">♥</div><span>LoveAll</span></div>
+    <button class="primary" id="btnQuickAdd">+ Save Link</button>
+  </header>
+  <div class="spaces" id="spaces"></div>
+  <main id="app"></main>
+  <nav class="bottom">
+    <button class="active" data-tab="feed"><span>✦</span>Feed</button>
+    <button data-tab="ott"><span>🎬</span>OTT</button>
+    <button data-tab="saved"><span>♥</span>Saved</button>
+    <button data-tab="sync"><span>⚡</span>Sync</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+  <script>
+    const KEY = "loveall_mobile_items_v1";
+    const CFG_KEY = "loveall_mobile_cfg_v1";
+    let tab = "feed", space = "all";
+    const SPACES = [["all","♥ All"],["personal","✦ Personal"],["entertainment","🎬 OTT"],["work","💼 Work"],["private","🔒 Private"]];
+
+    function loadItems(){ try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(_) { return []; } }
+    function saveItems(arr){ localStorage.setItem(KEY, JSON.stringify(arr.slice(0, 500))); }
+    function loadCfg(){ try { return JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); } catch(_) { return {}; } }
+    function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._tm); t._tm=setTimeout(()=>t.style.display="none",2600); }
+
+    function classifyUrl(raw){
+      let u = "";
+      const m = String(raw || "").match(/https?:\/\/[^\s]+/i);
+      if (m) u = m[0];
+      let host = "";
+      try { host = new URL(u).hostname.toLowerCase().replace(/^www\./,""); } catch(_) {}
+      let plat = "web", sp = "personal";
+      if (host.includes("netflix.com")) { plat = "netflix"; sp = "entertainment"; }
+      else if (host.includes("primevideo.com") || (host.includes("amazon.") && u.includes("/video"))) { plat = "prime_video"; sp = "entertainment"; }
+      else if (host.includes("hotstar.com")) { plat = "jiohotstar"; sp = "entertainment"; }
+      else if (host.includes("tv.apple.com")) { plat = "apple_tv"; sp = "entertainment"; }
+      else if (host.includes("sonyliv.com")) { plat = "sonyliv"; sp = "entertainment"; }
+      else if (host.includes("youtube.com") || host.includes("youtu.be")) plat = "youtube";
+      else if (host.includes("instagram.com")) plat = "instagram";
+      else if (host.includes("facebook.com") || host.includes("fb.watch")) plat = "facebook";
+      else if (host === "x.com" || host === "twitter.com") plat = "x";
+      else if (host.includes("linkedin.com")) { plat = "linkedin"; sp = "work"; }
+      else if (host.includes("reddit.com")) plat = "reddit";
+      return { url: u, host, plat, space: sp };
+    }
+
+    async function pushToDesktop(item){
+      const cfg = loadCfg();
+      if (!cfg.desktopUrl || !cfg.pairingToken) return;
+      const isOtt = ["netflix","prime_video","jiohotstar","apple_tv","sonyliv"].includes(item.plat);
+      try {
+        await fetch(cfg.desktopUrl.replace(/\/$/,"") + "/api/extension/ingest", {
+          method: "POST",
+          headers: { "Content-Type":"application/json", "X-LoveAll-Pairing": cfg.pairingToken },
+          body: JSON.stringify({
+            event_type: isOtt ? "ott_session" : "manual_save",
+            platform: item.plat,
+            space_id: item.space,
+            page_url: item.url,
+            title: item.title,
+            liked: Boolean(item.liked),
+            ott: isOtt ? { provider: item.plat, title: item.title, in_watchlist: true } : undefined
+          })
+        });
+      } catch(_) {}
+    }
+
+    function addCapturedLink(rawText, subject){
+      const info = classifyUrl(rawText);
+      if (!info.url) { toast("No valid link found"); return; }
+      const title = (subject || rawText.replace(info.url, "").trim() || info.host || info.url).slice(0, 140);
+      const item = { id: "m_" + Date.now(), url: info.url, host: info.host, plat: info.plat, space: space === "all" ? info.space : space, title, liked: true, ts: Date.now() };
+      const all = loadItems().filter(x => x.url !== item.url);
+      all.unshift(item);
+      saveItems(all);
+      pushToDesktop(item);
+      toast("♥ Saved to LoveAll (" + item.plat + ")");
+      render();
+    }
+
+    window.onLoveAllNativeShare = (jsonStr) => {
+      try {
+        const p = JSON.parse(jsonStr);
+        addCapturedLink(p.text || "", p.subject || "");
+      } catch(_) {}
+    };
+
+    function openExternal(url){
+      if (window.LoveAllAndroid && window.LoveAllAndroid.openExternal) window.LoveAllAndroid.openExternal(url);
+      else window.open(url, "_blank");
+    }
+
+    function render(){
+      const spBar = document.getElementById("spaces");
+      spBar.innerHTML = "";
+      for (const [id, lbl] of SPACES) {
+        const b = document.createElement("button");
+        b.className = "sp" + (space === id ? " active" : "");
+        b.textContent = lbl;
+        b.onclick = () => { space = id; render(); };
+        spBar.appendChild(b);
+      }
+      document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+
+      const root = document.getElementById("app");
+      root.innerHTML = "";
+      if (tab === "sync") {
+        const cfg = loadCfg();
+        const c = document.createElement("div");
+        c.className = "card";
+        c.innerHTML = `<div class="title">⚡ Pair with Desktop LoveAll (Optional)</div>
+          <div class="meta">LoveAll Mobile works 100% offline locally. Share any link from Instagram, YouTube, X, LinkedIn, Netflix, Prime Video, or JioHotstar directly to LoveAll! Optionally pair with your desktop LoveAll over LAN:</div>
+          <input id="dUrl" placeholder="http://192.168.x.x:8788" value="${cfg.desktopUrl || ""}">
+          <input id="dTok" placeholder="Pairing Code (LA-XXXXXX-XXXXXX)" value="${cfg.pairingToken || ""}">
+          <button class="primary" id="saveCfg">Save Local Pairing</button>`;
+        root.appendChild(c);
+        c.querySelector("#saveCfg").onclick = () => {
+          localStorage.setItem(CFG_KEY, JSON.stringify({ desktopUrl: c.querySelector("#dUrl").value.trim(), pairingToken: c.querySelector("#dTok").value.trim() }));
+          toast("Desktop sync settings saved!");
+        };
+        return;
+      }
+
+      const items = loadItems().filter(x => {
+        if (space !== "all" && x.space !== space) return false;
+        if (tab === "ott") return ["netflix","prime_video","jiohotstar","apple_tv","sonyliv"].includes(x.plat);
+        if (tab === "saved") return x.liked;
+        return true;
+      });
+
+      if (!items.length) {
+        const e = document.createElement("div");
+        e.className = "card";
+        e.innerHTML = `<div class="title">Your Single Local Hub is Ready</div>
+          <div class="meta">Tap Share → LoveAll inside Instagram, YouTube, X, Facebook, LinkedIn, Reddit, Netflix, Prime Video, or JioHotstar — or tap + Save Link above.</div>`;
+        root.appendChild(e);
+        return;
+      }
+
+      for (const it of items) {
+        const c = document.createElement("div");
+        c.className = "card";
+        c.innerHTML = `<div><span class="tag ${it.plat}">${it.plat.replace("_"," ")}</span> <span class="meta">· ${it.space}</span></div>
+          <div class="title"></div><div class="meta"></div>
+          <div class="row"><button class="primary openBtn">▶ Open / Resume</button><button class="likeBtn">${it.liked ? "♥ Liked" : "♡ Like"}</button><button class="delBtn">✕</button></div>`;
+        c.querySelector(".title").textContent = it.title;
+        c.querySelector(".meta:nth-of-type(2)").textContent = it.host || it.url;
+        c.querySelector(".openBtn").onclick = () => openExternal(it.url);
+        c.querySelector(".likeBtn").onclick = () => {
+          const all = loadItems(); const f = all.find(x => x.id === it.id); if (f) f.liked = !f.liked; saveItems(all); render();
+        };
+        c.querySelector(".delBtn").onclick = () => {
+          saveItems(loadItems().filter(x => x.id !== it.id)); render();
+        };
+        root.appendChild(c);
+      }
+    }
+
+    document.querySelectorAll("nav.bottom button").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+    document.getElementById("btnQuickAdd").onclick = () => {
+      const u = prompt("Paste any YouTube, Instagram, X, LinkedIn, Netflix, Prime Video, JioHotstar, or web link:");
+      if (u) addCapturedLink(u, "");
+    };
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LoveAll Companion</title>
+  <style>
+    body { margin: 0; padding: 14px; width: 290px; background: #0c0f18; color: #edf1f9; font-family: Inter, system-ui, sans-serif; font-size: 13px; }
+    .head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .ico { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg,#f43f5e,#8b7cff); display: grid; place-items: center; font-weight: 800; }
+    .row { margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 11px; color: #94a0bc; font-weight: 600; }
+    input, select { background: #141827; border: 1px solid #252b42; color: #fff; padding: 7px 9px; border-radius: 8px; font-size: 12px; }
+    .chk { flex-direction: row; align-items: center; gap: 8px; }
+    .btns { display: flex; gap: 6px; margin-top: 8px; }
+    button { flex: 1; background: #1a2033; border: 1px solid #2b3352; color: #fff; padding: 8px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 12px; }
+    button.primary { background: linear-gradient(135deg,#f43f5e,#8b7cff); border: none; }
+    #status { font-size: 11px; color: #10b981; margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="head"><div class="ico">♥</div><div><strong>LoveAll Companion</strong><div style="font-size:11px;color:#94a0bc;">100% Local · Any Browser</div></div></div>
+  <div class="row"><label>LoveAll Pairing Code</label><input id="pairingToken" type="text" placeholder="LA-XXXXXX-XXXXXX"></div>
+  <div class="row"><label>Target Space</label>
+    <select id="activeSpace">
+      <option value="auto">Auto-Route (Recommended)</option>
+      <option value="personal">Personal</option>
+      <option value="entertainment">Entertainment &amp; OTT</option>
+      <option value="work">Work &amp; Learning</option>
+      <option value="private">Private Vault</option>
+    </select>
+  </div>
+  <div class="row chk"><input id="muteByDefault" type="checkbox"><label for="muteByDefault" style="color:#edf1f9;">Mute all tabs by default</label></div>
+  <div class="btns">
+    <button id="btnSave" class="primary">Pair &amp; Save</button>
+    <button id="btnClip">♥ Save Page</button>
+  </div>
+  <div class="btns"><button id="btnOpen">Open LoveAll Portal ↗</button></div>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

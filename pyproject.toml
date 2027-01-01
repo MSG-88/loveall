@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loveall"
+version = "1.0.0"
+description = "LoveAll — Local-first, cross-browser, single-view personal portal uniting Social, Creators, Open Web & OTT Streaming."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+loveall = "loveall.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["loveall*"]

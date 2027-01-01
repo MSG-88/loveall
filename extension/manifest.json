@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "LoveAll — Universal Social, OTT & Web Companion",
+  "version": "1.0.0",
+  "description": "100% local companion capturing your interests, creators, and OTT Continue Watching across YouTube, Instagram, X, Facebook, LinkedIn, Reddit, Netflix, Prime Video, JioHotstar & open web.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8788/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LoveAll Companion"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "loveall-companion@local.loveall.app",
+      "strict_min_version": "115.0"
+    }
+  }
+}

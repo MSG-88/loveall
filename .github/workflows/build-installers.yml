@@ -1,0 +1,134 @@
+name: Build Tiny LoveAll Installers (.deb, .AppImage, .exe, .msi, .dmg, .apk, .aab)
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux-deb-appimage-extensions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run LoveAll E2E Tests
+        run: PYTHONPATH=. python3 tests/test_loveall_e2e.py
+      - name: Build tiny .deb, .pyz, portable tar.gz & browser extensions
+        run: python3 packaging/build_local.py
+      - name: Build tiny standalone Linux binary + AppImage
+        run: |
+          pip install --no-cache-dir pyinstaller
+          pyinstaller --clean --noconfirm packaging/windows/loveall.spec --distpath dist
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
+          bash packaging/appimage/build_appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loveall-linux-and-extensions
+          path: |
+            dist/loveall_*.deb
+            dist/loveall-*.pyz
+            dist/LoveAll-*.AppImage
+            dist/loveall-extension-*.zip
+            dist/loveall-extension-*.xpi
+            dist/loveall-portable-*.tar.gz
+            dist/SHA256SUMS.txt
+
+  windows-exe-msi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build extensions & tiny standalone LoveAll.exe
+        shell: pwsh
+        run: |
+          python packaging/build_local.py
+          pip install --no-cache-dir pyinstaller
+          pyinstaller --clean --noconfirm packaging/windows/loveall.spec --distpath dist
+          Copy-Item dist\LoveAll.exe dist\LoveAll-Portable-1.0.0.exe
+      - name: Build NSIS LoveAll-Setup-1.0.0.exe
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $env:PATH += ";C:\Program Files (x86)\NSIS"
+          makensis packaging\windows\loveall.nsi
+      - name: Build WiX v4 Native LoveAll-1.0.0.msi
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          wix build packaging\windows\loveall.wxs -o dist\LoveAll-1.0.0.msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loveall-windows-exe-msi
+          path: |
+            dist/LoveAll-Portable-*.exe
+            dist/LoveAll-Setup-*.exe
+            dist/LoveAll-*.msi
+
+  macos-dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build macOS LoveAll.app & LoveAll-1.0.0.dmg
+        run: |
+          mkdir -p dist
+          pip install --no-cache-dir pyinstaller
+          pyinstaller --clean --noconfirm packaging/windows/loveall.spec --distpath dist
+          bash packaging/macos/build_dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loveall-macos-dmg
+          path: dist/LoveAll-*.dmg
+
+  android-apk-aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Accept preinstalled Android SDK licenses
+        run: |
+          SDK_MGR="$(ls -1d ${ANDROID_HOME}/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -n 1 || true)"
+          if [ -n "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --licenses >/dev/null 2>&1 || true
+          fi
+      - name: Build tiny R8-minified APK + Play Store AAB
+        working-directory: packaging/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p ../../dist
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/loveall-release.jks
+            export ANDROID_KEYSTORE_PATH=/tmp/loveall-release.jks
+          fi
+          gradle assembleRelease bundleRelease --no-daemon
+          APK_SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK_SRC" ../../dist/LoveAll-1.0.0.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../../dist/LoveAll-1.0.0.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loveall-android-apk-aab
+          path: |
+            dist/LoveAll-*.apk
+            dist/LoveAll-*.aab

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="loveall-token" content="__LOVEALL_TOKEN__">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>LoveAll — Everything You Love, One Local View</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-heart">♥</div>
+        <div>
+          <div class="brand-name">LoveAll</div>
+          <div class="brand-tag">100% Local · Every App</div>
+        </div>
+      </div>
+
+      <div class="sec-lbl">Views</div>
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="home"><span><span class="ico">✦</span> Unified Home</span><span id="bHome" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="reels"><span><span class="ico">▶</span> Reels &amp; Shorts</span><span id="bReels" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="ott"><span><span class="ico">🎬</span> OTT &amp; Watchlist</span><span id="bOtt" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="creators"><span><span class="ico">👥</span> Creators &amp; Follows</span><span id="bCreators" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="taste"><span><span class="ico">◈</span> Taste &amp; Sites</span><span id="bTaste" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="connect"><span><span class="ico">⚡</span> Connect &amp; Import</span></button>
+      </nav>
+
+      <div class="sec-lbl">Platforms</div>
+      <div class="pills" id="platformPills">
+        <button class="pill active" data-platform="">All</button>
+        <button class="pill" data-platform="youtube">YouTube</button>
+        <button class="pill" data-platform="instagram">Instagram</button>
+        <button class="pill" data-platform="x">X / Twitter</button>
+        <button class="pill" data-platform="linkedin">LinkedIn</button>
+        <button class="pill" data-platform="facebook">Facebook</button>
+        <button class="pill" data-platform="reddit">Reddit</button>
+        <button class="pill" data-platform="web">Open Web</button>
+      </div>
+
+      <div class="sec-lbl">OTT Streaming</div>
+      <div class="pills" id="ottPills">
+        <button class="pill" data-ott="netflix">Netflix</button>
+        <button class="pill" data-ott="prime_video">Prime Video</button>
+        <button class="pill" data-ott="jiohotstar">JioHotstar</button>
+        <button class="pill" data-ott="apple_tv">Apple TV+</button>
+        <button class="pill" data-ott="sonyliv">SonyLIV</button>
+      </div>
+
+      <div class="side-foot">
+        <div class="ai-pill" id="aiStatusPill">Local AI: Checking…</div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="spaces-bar" id="spacesBar"></div>
+        <div class="top-right">
+          <input id="searchBox" type="text" placeholder="Search shows, reels, creators, tags, sites (Enter)…" autocomplete="off">
+          <button id="btnRefresh" class="primary">✨ Refresh</button>
+        </div>
+      </header>
+      <div id="filterBar" class="filter-bar"></div>
+      <main id="viewRoot" class="view-root"></main>
+    </div>
+  </div>
+
+  <!-- Inline Official Video / Trailer Embed Modal -->
+  <div id="playerModal" class="modal">
+    <div class="modal-card player-card">
+      <div class="modal-head">
+        <strong id="playerTitle">Now Playing</strong>
+        <button id="playerClose" class="sm">✕ Close</button>
+      </div>
+      <div id="playerBody" class="player-body"></div>
+    </div>
+  </div>
+
+  <!-- Space PIN Unlock Modal -->
+  <div id="pinModal" class="modal">
+    <div class="modal-card" style="max-width:360px;">
+      <div class="modal-head"><strong id="pinTitle">Unlock Space</strong><button id="pinClose" class="sm">✕</button></div>
+      <form id="pinForm" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+        <input id="pinInput" type="password" placeholder="Enter Space PIN…" autocomplete="off" required>
+        <button type="submit" class="primary">🔓 Unlock</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

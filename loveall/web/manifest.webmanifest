@@ -1,0 +1,9 @@
+{
+  "name": "LoveAll — Everything You Love, One Local View",
+  "short_name": "LoveAll",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b12",
+  "theme_color": "#f43f5e",
+  "description": "Privacy-first single-view hub unifying Social, YouTube, Creators, Open Web & OTT Streaming locally."
+}
